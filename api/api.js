@@ -1,10 +1,11 @@
 const express = require("express");
 const SQLiteLite = require("sqlite");
 const sqlite3 = require("sqlite3").verbose();
-const cors = require("cors"); //para fazer a "liberacao" das portas do front http://127.0.0.1:5500 para o back end que é http://localhost:3000
-// const { PasswordCrypto } = require("./PassowordCrypto.ts");
-// const { PasswordCrypto } = require("./users/PassowordCrypto.ts");
+const cors = require("cors");
 const app = express();
+const { PasswordCrypto } = require("./PasswordCryto.ts");
+import bcrypt from "bcryptjs"; 
+
 const port = 4000;
 let db 
 
@@ -44,13 +45,13 @@ app.get("/", (res) => {
   res.send("API rodando com SQLite!");
 });
 
-
-app.post("/users", async(req,res) =>{
+app.post("/user", async(req,res) =>{
     try {
         const { email, password } = req.body;
+        const hashedPassword = await PasswordCrypto.hashPassword(password);
         const dbResponse= await db.run(
             `INSERT INTO users(email, password) VALUES(?, ?)`,
-            [email, password]
+            [email, hashedPassword]
         )
         return res.json({ id: dbResponse.lastID, email });
     }catch (error) {
@@ -59,20 +60,36 @@ app.post("/users", async(req,res) =>{
   }
 })
 
-// app.get("/users", async(req,res)=>{
-//     const users = await db.all("SELECT * FROM users")
-//     return res.json(users)
+app.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
 
-// })
+    const user = await db.get("SELECT * FROM users WHERE email = ?", [email]);
+    if (!user) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    const isCorrect = await bcrypt.compare(password, user.password);
+    if (!isCorrect) {
+      return res.status(401).json({ message: "Senha incorreta" });
+    }
+
+    res.json({ success: true, user: { id: user.id, email: user.email } });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erro no servidor" });
+  }
+});
+
 
 app.get("/users", async (req, res) => {
     const { email } = req.query;
 
     try {
-        const db = await open({
-            filename: "./database.db",
-            driver: sqlite3.Database
-        });
+        // const db = await open({
+        //     filename: "./forms.db",
+        //     driver: sqlite3.Database
+        // });
 
         // procura no banco pelo email
         const user = await db.get("SELECT * FROM users WHERE email = ?", [email]);

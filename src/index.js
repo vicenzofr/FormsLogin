@@ -12,7 +12,7 @@ function CreateAccount(){
             })
             console.log("Usuario adicionado: pre post ", conteudo)
 
-            const response = await fetch("http://localhost:4000/users", {
+            const response = await fetch("http://localhost:4000/user", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: conteudo,
